@@ -1361,7 +1361,7 @@ function toast(msg,type="in"){
   const el=document.createElement("div");
   el.className="toast "+type; el.textContent=msg;
   c.appendChild(el);
-  setTimeout(()=>{el.style.opacity="0";el.style.transform="translateX(100%)";el.style.transition="all .3s";setTimeout(()=>el.remove(),300);},3500);
+  setTimeout(()=>{el.style.opacity="0";el.style.transform="translateX(100%)";el.style.transition="all .3s";setTimeout(()=>el.remove(),300);},(type==="wn"||type==="er")?7000:3500);
 }
 
 // ═══════════════════════════════════════════
@@ -2037,46 +2037,44 @@ function prvRng(){
   const f=parseInt(document.getElementById("rFrom").value), t=parseInt(document.getElementById("rTo").value), pd=parseInt(document.getElementById("rPad").value)||0;
   const el=document.getElementById("rngPrev");
   if(isNaN(f)||isNaN(t)){ el.textContent="ตัวอย่าง: กรอกข้อมูลด้านบน"; return; }
-  if(t<f){ el.textContent="⚠ ตัวเลขสิ้นสุดต้องมากกว่าตัวเลขเริ่มต้น"; return; }
-  const cnt=t-f+1, smp=[];
-  for(let i=f;i<=Math.min(f+5,t);i++) smp.push(pd>0?String(i).padStart(pd,"0"):String(i));
+  const step=t>=f?1:-1, cnt=Math.abs(t-f)+1, smp=[];
+  for(let k=0,i=f;k<Math.min(6,cnt);k++,i+=step) smp.push(pd>0?String(i).padStart(pd,"0"):String(i));
   el.textContent = smp.join(", ")+(cnt>6?" … "+(pd>0?String(t).padStart(pd,"0"):String(t)):"")+"  (รวม "+cnt+")";
+}
+// เพิ่มหลายหมายเลขตามลำดับที่กรอก (ไม่ต้องเรียง) · ถ้าข้ามตัวไหน บอกเหตุผลรายตัว
+function addPoleList(list,verb){
+  const sz=document.getElementById("txSize").value;
+  if(cat==="pole" && bat==="N" && !sz){ toast("เลือกขนาดเสาก่อนเพิ่มหมายเลข","er"); return; }
+  let added=0; const skipped=[];
+  list.forEach(p=>{
+    p=String(p).trim(); if(!p) return;
+    if(pns.includes(p)){ skipped.push([p,"มีในรายการนี้แล้ว"]); return; }
+    if(cat==="pole" && bat==="N"){
+      const c = txType==="out" ? checkIssueN(p,sz) : checkReceiveN(p,sz,txDateVal());
+      if(!c.ok){ skipped.push([p,c.msg.replace(new RegExp("^"+p.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\s*"),"")]); return; }
+    }
+    pns.push(p); added++;
+  });
+  renderPNs();
+  if(added) toast(verb+" "+added+" หมายเลขแล้ว","ok");
+  if(skipped.length){
+    const show=skipped.slice(0,3).map(([p,m])=>p+": "+m).join(" | ");
+    toast("ข้าม "+skipped.length+" หมายเลข — "+show+(skipped.length>3?" …":""),"wn");
+  }
 }
 function addRange(){
   const f=parseInt(document.getElementById("rFrom").value), t=parseInt(document.getElementById("rTo").value), pd=parseInt(document.getElementById("rPad").value)||0;
-  if(isNaN(f)||isNaN(t)||t<f){ toast("กรอกช่วงหมายเลขให้ถูกต้อง","er"); return; }
-  if(t-f+1>500){ toast("สูงสุด 500 หมายเลข","er"); return; }
-  const sz=document.getElementById("txSize").value;
-  let added=0, skip=0;
-  for(let i=f;i<=t;i++){
-    const p = pd>0?String(i).padStart(pd,"0"):String(i);
-    if(pns.includes(p)) continue;
-    if(cat==="pole" && bat==="N"){
-      const c = txType==="out" ? checkIssueN(p,sz) : checkReceiveN(p,sz,txDateVal());
-      if(!c.ok){ skip++; continue; }
-    }
-    pns.push(p); added++;
-  }
-  renderPNs();
-  if(skip) toast("ข้าม "+skip+" หมายเลข","wn");
-  if(added) toast("เพิ่ม "+added+" หมายเลข ("+f+"–"+t+")","ok");
+  if(isNaN(f)||isNaN(t)){ toast("กรอกหมายเลขเริ่มต้นและสิ้นสุด","er"); return; }
+  if(Math.abs(t-f)+1>500){ toast("สูงสุด 500 หมายเลขต่อครั้ง","er"); return; }
+  const step=t>=f?1:-1, list=[];
+  for(let i=f; step>0?i<=t:i>=t; i+=step) list.push(pd>0?String(i).padStart(pd,"0"):String(i));
+  addPoleList(list,"เพิ่ม");
 }
 function doImport(){
   const txt=document.getElementById("impTxt").value;
   const nums=txt.split(/[\n,\s]+/).map(s=>s.trim()).filter(Boolean);
-  let added=0, skip=0;
-  const sz=document.getElementById("txSize").value;
-  nums.forEach(n=>{
-    if(pns.includes(n)) return;
-    if(cat==="pole" && bat==="N"){
-      const c = txType==="out" ? checkIssueN(n,sz) : checkReceiveN(n,sz,txDateVal());
-      if(!c.ok){ skip++; return; }
-    }
-    pns.push(n); added++;
-  });
-  renderPNs(); document.getElementById("impTxt").value=""; closeModal("mo-imp"); openModal("mo-tx");
-  if(skip) toast("ข้าม "+skip+" หมายเลข","wn");
-  if(added) toast("นำเข้า "+added+" หมายเลข","ok");
+  document.getElementById("impTxt").value=""; closeModal("mo-imp"); openModal("mo-tx");
+  addPoleList(nums,"นำเข้า");
 }
 
 // autocomplete WBS / Project
@@ -2466,7 +2464,7 @@ function submitTxCore(){
       });
       tx.poleRids=rids;
     }
-    db.auditLog.unshift({id:Date.now(),action:(editingId?"แก้ไข #"+editingId+": ":"")+(txType==="in"?"รับเข้า":"จ่ายออก")+" แบท "+bat+" เสา "+size+" ม. "+qty+" ต้น",user:user||"—",time:now.time,date});
+    db.auditLog.unshift({id:Date.now(),action:(editingId?"แก้ไข #"+editingId+": ":"")+(txType==="in"?"รับเข้า":"จ่ายออก")+" แบท "+bat+" เสา "+size+" ม. "+qty+" ต้น"+(bat==="N"&&pns.length?" · หมายเลข "+pns.join(", "):""),user:user||"—",time:now.time,date});
   } else {
     const qty=parseInt(document.getElementById("txAQty").value)||1;
     if(txType==="out" && qty>ancStock()){ showAl("สต็อกก้อนสมอไม่เพียงพอ คงเหลือ "+ancStock()+" ก้อน"); return; }
