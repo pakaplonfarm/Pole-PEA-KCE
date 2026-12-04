@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "คลังเสา PEA คำชะอี",
+  "short_name": "คลังเสา PEA",
+  "description": "ระบบจัดการคลังเสาไฟฟ้าและก้อนสมอ การไฟฟ้าส่วนภูมิภาค สาขาย่อยคำชะอี",
+  "lang": "th",
+  "dir": "ltr",
+  "start_url": "./?source=app",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#FFFFFF",
+  "theme_color": "#5B2487",
+  "categories": ["business", "productivity", "utilities"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "รับเข้าคลัง", "short_name": "รับเข้า", "url": "./?a=in", "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "จ่ายออก", "short_name": "จ่ายออก", "url": "./?a=out", "icons": [{ "src": "icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
+}
